@@ -1,7 +1,10 @@
 [project]
 name = "log-monitor"
 version = "0.1.0"
-description = "Add your description here"
+description = "REST API to fetch logs from /var/log directory"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "fastapi>=0.135.1",
+    "uvicorn>=0.41.0",
+]
