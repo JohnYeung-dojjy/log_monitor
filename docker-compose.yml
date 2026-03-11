@@ -1,0 +1,30 @@
+version: '3.9'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # expose the log directory read‑only so the container can tail files
+      - ./var/log:/app/var/log:ro
+      - ./static:/app/static:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: uv run main.py
+    networks:
+      - log_monitor_net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    # route traffic to the `app` service on port 8000
+    command: tunnel --no-autoupdate --url http://app:8000 run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - app
+    networks:
+      - log_monitor_net
+
+networks:
+  log_monitor_net:
+    driver: bridge
