@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Monitor - Web UI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 0;
+            min-height: calc(100vh - 200px);
+        }
+
+        .sidebar {
+            background: #f8f9fa;
+            border-right: 1px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .file-list {
+            list-style: none;
+        }
+
+        .file-item {
+            padding: 10px 12px;
+            margin-bottom: 6px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 13px;
+            word-break: break-word;
+        }
+
+        .file-item:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .file-item.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .main {
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .control-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            transition: border-color 0.2s;
+        }
+
+        input[type="number"]:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .loading {
+            display: none;
+        }
+
+        .logs-container {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .log-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .log-info p {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .log-entries {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .log-entry {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #333;
+            word-break: break-all;
+            transition: all 0.2s;
+        }
+
+        .log-entry:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transform: translateX(4px);
+        }
+
+        .log-entry.error {
+            border-left-color: #e74c3c;
+            background: #fef5f5;
+        }
+
+        .log-entry.warning {
+            border-left-color: #f39c12;
+            background: #fffbf5;
+        }
+
+        .log-entry.info {
+            border-left-color: #3498db;
+        }
+
+        .log-entry.debug {
+            border-left-color: #95a5a6;
+            opacity: 0.8;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .error-message {
+            background: #fef5f5;
+            color: #c0392b;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #e74c3c;
+            display: none;
+            margin-bottom: 15px;
+        }
+
+        .success-message {
+            background: #f5fef5;
+            color: #27ae60;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .no-file-selected {
+            text-align: center;
+            padding: 60px 40px;
+            color: #999;
+        }
+
+        .no-file-selected.icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .control-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Log Monitor</h1>
+            <p>Interactive log file browser with filtering capabilities</p>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <h2>Log Files</h2>
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                </div>
+                <ul class="file-list" id="fileList">
+                    <li class="file-item">Loading files...</li>
+                </ul>
+            </div>
+
+            <div class="main">
+                <div id="errorMessage" class="error-message"></div>
+
+                <div id="noFileSelected" class="no-file-selected">
+                    <div class="icon">📂</div>
+                    <h2>Select a Log File</h2>
+                    <p>Choose a file from the left sidebar to view its contents</p>
+                </div>
+
+                <div id="logsContent" style="display: none;">
+                    <div class="controls">
+                        <div class="control-group">
+                            <label for="entriesCount">Entries:</label>
+                            <input type="number" id="entriesCount" value="20" min="1" max="1000">
+                        </div>
+                        <div class="control-group">
+                            <label for="keywordFilter">Filter:</label>
+                            <input type="text" id="keywordFilter" placeholder="Enter keyword...">
+                        </div>
+                        <button onclick="fetchLogs()">Load Logs</button>
+                        <button onclick="refreshLogs()">Refresh</button>
+                    </div>
+
+                    <div class="logs-container">
+                        <div id="loadingStatus" class="loading">
+                            <div class="spinner"></div>
+                            Loading logs...
+                        </div>
+                        <div id="logInfo" class="log-info" style="display: none;">
+                            <p><strong id="fileName"></strong> - <span id="entriesInfo"></span> entries</p>
+                            <p id="filterInfo"></p>
+                        </div>
+                        <div id="logEntries" class="log-entries"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        // Load file list on page load
+        window.addEventListener('DOMContentLoaded', loadFileList);
+
+        async function loadFileList() {
+            try {
+                const response = await fetch('/list');
+                const data = await response.json();
+
+                const fileList = document.getElementById('fileList');
+                fileList.innerHTML = '';
+
+                if (data.files && data.files.length > 0) {
+                    data.files.forEach(file => {
+                        const li = document.createElement('li');
+                        li.className = 'file-item';
+                        li.textContent = file;
+                        li.onclick = () => selectFile(file);
+                        fileList.appendChild(li);
+                    });
+                } else {
+                    fileList.innerHTML = '<li class="file-item">No log files found</li>';
+                }
+            } catch (error) {
+                console.error('Error loading file list:', error);
+                document.getElementById('fileList').innerHTML = '<li class="file-item">Error loading files</li>';
+            }
+        }
+
+        function selectFile(filename) {
+            selectedFile = filename;
+
+            // Update active state
+            document.querySelectorAll('.file-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Show logs section
+            document.getElementById('noFileSelected').style.display = 'none';
+            document.getElementById('logsContent').style.display = 'block';
+
+            // Clear previous logs
+            document.getElementById('logEntries').innerHTML = '';
+            document.getElementById('logInfo').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            // Fetch logs
+            fetchLogs();
+        }
+
+        async function fetchLogs() {
+            if (!selectedFile) {
+                showError('Please select a file first');
+                return;
+            }
+
+            const entries = document.getElementById('entriesCount').value;
+            const keyword = document.getElementById('keywordFilter').value;
+
+            showLoading(true);
+            document.getElementById('errorMessage').style.display = 'none';
+
+            try {
+                const params = new URLSearchParams({
+                    filename: selectedFile,
+                    entries: entries
+                });
+                if (keyword) {
+                    params.append('keyword', keyword);
+                }
+
+                const response = await fetch(`/logs?${params}`);
+                const data = await response.json();
+
+                showLoading(false);
+
+                if (!response.ok) {
+                    showError(data.detail || 'Error fetching logs');
+                    return;
+                }
+
+                displayLogs(data);
+            } catch (error) {
+                showLoading(false);
+                showError('Error fetching logs: ' + error.message);
+            }
+        }
+
+        function displayLogs(data) {
+            const logEntries = document.getElementById('logEntries');
+            const logInfo = document.getElementById('logInfo');
+            const fileName = document.getElementById('fileName');
+            const entriesInfo = document.getElementById('entriesInfo');
+            const filterInfo = document.getElementById('filterInfo');
+
+            logEntries.innerHTML = '';
+
+            if (data.logs && data.logs.length > 0) {
+                data.logs.forEach(log => {
+                    const entry = document.createElement('div');
+                    entry.className = 'log-entry';
+
+                    // Classify log by type
+                    const lowerLog = log.toLowerCase();
+                    if (lowerLog.includes('error')) {
+                        entry.classList.add('error');
+                    } else if (lowerLog.includes('warning')) {
+                        entry.classList.add('warning');
+                    } else if (lowerLog.includes('debug')) {
+                        entry.classList.add('debug');
+                    } else if (lowerLog.includes('info')) {
+                        entry.classList.add('info');
+                    }
+
+                    entry.textContent = log;
+                    logEntries.appendChild(entry);
+                });
+
+                fileName.textContent = data.filename;
+                entriesInfo.textContent = data.total_entries_returned;
+                filterInfo.textContent = data.keyword_filter ? `Filter: "${data.keyword_filter}"` : '';
+                logInfo.style.display = 'flex';
+            } else {
+                logEntries.innerHTML = '<div class="empty-state"><p>No log entries found</p></div>';
+                logInfo.style.display = 'none';
+            }
+        }
+
+        function refreshLogs() {
+            document.getElementById('keywordFilter').value = '';
+            fetchLogs();
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function showLoading(isLoading) {
+            document.getElementById('loadingStatus').style.display = isLoading ? 'block' : 'none';
+        }
+
+        // Allow Enter key in filter input
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('keywordFilter').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    fetchLogs();
+                }
+            });
+            document.getElementById('entriesCount').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    fetchLogs();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

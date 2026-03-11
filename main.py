@@ -2,7 +2,7 @@ import subprocess
 import os
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from typing import Optional
 
 # Initialize FastAPI app
@@ -52,13 +52,11 @@ def validate_file_path(filename: str) -> Path:
 
 @app.get("/")
 def read_root():
-    """Welcome endpoint"""
-    return {
-        "message": "Log Monitor API",
-        "endpoints": {
-            "logs": "/logs"
-        }
-    }
+    """
+    Serve the interactive web UI for browsing logs.
+    """
+    ui_file = Path(__file__).parent / "static" / "index.html"
+    return FileResponse(ui_file, media_type="text/html")
 
 
 @app.get("/logs")
